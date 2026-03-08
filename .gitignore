@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+env/
+venv/
+ENV/
+
+# Modelos de IA (Pesados)
+.cache/
+huggingface/
+models/
+
+# Logs y Datos de Sesión
+*.log
+security_audit.log
+.idea/
+.vscode/
+
+# Distribución / Build
+dist/
+build/
+*.spec

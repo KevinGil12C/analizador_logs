@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>V.O.R.T.E.X. - Security Core</title>
+    <!-- Tailwind CSS (CDN para prototipado rápido) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        vortex: {
+                            blue: '#00d2ff',
+                            dark: '#030b14',
+                            glow: 'rgba(0, 210, 255, 0.5)',
+                            alert: '#ff003c'
+                        }
+                    },
+                    fontFamily: {
+                        mono: ['"Share Tech Mono"', "Monaco", "Consolas", "monospace"],
+                        sans: ['"Inter"', "sans-serif"]
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Fuentes de Google -->
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Inter:wght@300;400;600&display=swap"
+        rel="stylesheet">
+    <!-- Chart.js para gráficos métricos -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Estilos personalizados -->
+    <link rel="stylesheet" href="css/style.css">
+    <!-- Eel.js para comunicación con Python -->
+    <script type="text/javascript" src="/eel.js"></script>
+</head>
+
+<body
+    class="bg-vortex-dark text-vortex-blue font-mono min-h-screen w-full overflow-x-hidden pb-10 selection:bg-vortex-blue selection:text-black">
+
+    <!-- Audio Background (Tema VORTEX / Cyberpunk Drone) -->
+    <audio id="bg-audio" loop preload="auto">
+        <source src="https://www.soundjay.com/misc/sounds/wind-howl-01.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- Efecto CRT (líneas de escaneo) -->
+    <div class="scanlines absolute inset-0 pointer-events-none z-50"></div>
+
+    <!-- Pantalla de Arranque Automático -->
+    <div id="startup-overlay"
+        class="fixed inset-0 z-[100] bg-vortex-dark flex flex-col items-center justify-center transition-opacity duration-1000">
+        <!-- Hologram AI Core -->
+        <div class="ai-core-container mb-4" id="boot-logo">
+            <div class="ai-core-nucleus"></div>
+            <div class="ai-core-ring ai-core-ring-1"></div>
+            <div class="ai-core-ring ai-core-ring-2"></div>
+            <div class="ai-core-ring ai-core-ring-3"></div>
+            <div class="ai-core-data-stream"></div>
+        </div>
+        <div class="text-center z-10 relative mt-4">
+            <span id="boot-text"
+                class="text-vortex-blue font-bold tracking-[0.4em] text-sm text-center text-shadow-glow mb-8 block">INICIALIZANDO
+                MACRO-RED</span>
+        </div>
+
+        <div id="boot-console"
+            class="mt-12 text-vortex-blue/80 text-xs tracking-widest font-mono h-32 w-full max-w-xl overflow-hidden flex flex-col items-start justify-start text-left pl-8">
+            <p class="opacity-50">SISTEMA EN LÍNEA // V.O.R.T.E.X. ACTIVE</p>
+        </div>
+    </div>
+
+    <!-- UI Principal -->
+    <div id="app" class="relative z-10 w-full min-h-screen flex flex-col p-6" style="display: none;">
+
+        <!-- Header -->
+        <header class="flex justify-between items-center mb-6 border-b border-vortex-blue/30 pb-4">
+            <div class="flex items-center gap-4">
+                <div
+                    class="vortex-core relative w-12 h-12 rounded-full border-2 border-vortex-blue flex items-center justify-center glow">
+                    <div class="inner-core w-6 h-6 rounded-full bg-vortex-blue animate-pulse-fast"></div>
+                </div>
+                <div>
+                    <h1 class="text-3xl font-bold tracking-widest text-shadow-glow">V.O.R.T.E.X.</h1>
+                    <p class="text-xs uppercase tracking-[0.3em] opacity-80">Security Tactical Analysis // Core v.3.1
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex gap-6 items-end text-right">
+                <!-- Enlaces Satelitales (Externos) -->
+                <div class="hidden md:flex gap-4 items-center border-r border-vortex-blue/20 pr-6 mr-2 h-full py-1">
+                    <a href="https://web.whatsapp.com/" target="_blank"
+                        class="text-[0.65rem] uppercase tracking-widest text-vortex-blue/70 hover:text-vortex-blue hover:text-shadow-glow flex items-center gap-1 transition-all">
+                        <span class="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></span> WHA_APP
+                    </a>
+                    <a href="https://mail.google.com/" target="_blank"
+                        class="text-[0.65rem] uppercase tracking-widest text-vortex-blue/70 hover:text-vortex-blue hover:text-shadow-glow flex items-center gap-1 transition-all">
+                        <span class="w-1.5 h-1.5 bg-red-500 rounded-full animate-pulse"></span> GMAIL
+                    </a>
+                    <a href="https://drive.google.com/" target="_blank"
+                        class="text-[0.65rem] uppercase tracking-widest text-vortex-blue/70 hover:text-vortex-blue hover:text-shadow-glow flex items-center gap-1 transition-all">
+                        <span class="w-1.5 h-1.5 bg-yellow-500 rounded-full animate-pulse"></span> DRIVE
+                    </a>
+                </div>
+
+                <div class="flex flex-col">
+                    <span class="text-[0.65rem] uppercase tracking-widest opacity-60">System Status</span>
+                    <span id="status-text" class="text-sm font-bold text-green-400">ONLINE</span>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-[0.65rem] uppercase tracking-widest opacity-60">Uplink</span>
+                    <span class="text-sm font-bold animate-pulse">SECURE</span>
+                </div>
+                <div id="drop-zone"
+                    class="border-2 border-dashed border-vortex-blue/40 px-6 py-2 ml-4 flex items-center justify-center glow-hover group cursor-pointer transition-all duration-300 relative overflow-hidden">
+                    <span id="drop-text"
+                        class="relative z-10 text-xs uppercase tracking-widest opacity-80 group-hover:opacity-100 whitespace-nowrap">Arrastra
+                        archivo .log aquí o click</span>
+                    <input type="file" id="file-input" class="absolute inset-0 opacity-0 cursor-pointer z-20"
+                        accept=".log,.txt" />
+                    <div
+                        class="absolute inset-0 bg-vortex-blue/10 scale-x-0 origin-left group-hover:scale-x-100 transition-transform duration-300 z-0">
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="flex-1 grid grid-cols-1 md:grid-cols-12 gap-6 relative min-h-[800px] h-auto">
+
+            <!-- Panel Izquierdo: Resumen y Alertas -->
+            <section class="col-span-1 md:col-span-3 flex flex-col gap-6">
+                <!-- Data Block 1: Resumen -->
+                <div
+                    class="data-panel p-4 border border-vortex-blue/30 bg-vortex-blue/5 backdrop-blur-sm relative overflow-hidden group">
+                    <div class="absolute top-0 left-0 w-2 h-2 border-t border-l border-vortex-blue"></div>
+                    <div class="absolute top-0 right-0 w-2 h-2 border-t border-r border-vortex-blue"></div>
+                    <div class="absolute bottom-0 left-0 w-2 h-2 border-b border-l border-vortex-blue"></div>
+                    <div class="absolute bottom-0 right-0 w-2 h-2 border-b border-r border-vortex-blue"></div>
+
+                    <h2 class="text-xs uppercase opacity-70 mb-4 tracking-widest border-b border-vortex-blue/20 pb-2">
+                        Métricas Globales</h2>
+
+                    <div
+                        class="absolute top-2 right-2 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity z-20">
+                        <button
+                            class="vortex-btn-play bg-vortex-blue/20 hover:bg-vortex-blue/50 text-vortex-blue px-2 py-1 text-[0.6rem] rounded cursor-pointer">▶
+                            AUDIO</button>
+                        <button
+                            class="vortex-btn-detail bg-orange-400/20 hover:bg-orange-400/50 text-orange-400 px-2 py-1 text-[0.6rem] rounded cursor-pointer border border-orange-400/30"
+                            data-panel="metricas">EXE_DETAIL</button>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-4">
+                        <div class="metric-block">
+                            <span class="text-[0.65rem] opacity-60 block uppercase">Peticiones Analizadas</span>
+                            <span id="val-total" class="text-3xl font-light tabular-nums animate-number">0</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 mt-4">
+                            <div class="flex flex-col gap-4">
+                                <div class="metric-block">
+                                    <span class="text-[0.65rem] opacity-60 block uppercase">Amenazas Críticas</span>
+                                    <span id="val-threats"
+                                        class="text-3xl font-light text-vortex-alert tabular-nums text-shadow-alert">0</span>
+                                </div>
+                                <div class="metric-block">
+                                    <span class="text-[0.65rem] opacity-60 block uppercase">IPs Bloqueadas</span>
+                                    <span id="val-banned"
+                                        class="text-3xl font-light text-orange-400 tabular-nums">0</span>
+                                </div>
+                            </div>
+                            <div class="relative w-full h-full min-h-[100px] flex items-center justify-center">
+                                <canvas id="trafficChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Data Block 2: Top Threats -->
+                <div
+                    class="data-panel p-4 border border-vortex-blue/30 bg-vortex-blue/5 backdrop-blur-sm relative group">
+                    <h2 class="text-xs uppercase opacity-70 mb-4 tracking-widest border-b border-vortex-blue/20 pb-2">
+                        Vectores de Ataque</h2>
+                    <div
+                        class="absolute top-2 right-2 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity z-20">
+                        <button
+                            class="vortex-btn-play bg-vortex-blue/20 hover:bg-vortex-blue/50 text-vortex-blue px-2 py-1 text-[0.6rem] rounded cursor-pointer">▶
+                            AUDIO</button>
+                        <button
+                            class="vortex-btn-detail bg-orange-400/20 hover:bg-orange-400/50 text-orange-400 px-2 py-1 text-[0.6rem] rounded cursor-pointer border border-orange-400/30"
+                            data-panel="vectores">EXE_DETAIL</button>
+                    </div>
+
+                    <div class="relative w-full h-24 mb-4">
+                        <canvas id="threatChart"></canvas>
+                    </div>
+                    <ul id="list-threats"
+                        class="flex flex-col gap-3 text-sm overflow-y-auto max-h-48 pr-2 hidden-scrollbar">
+                        <!-- Llenado por JS -->
+                        <li class="opacity-50 text-xs italic">A la espera de telemetría...</li>
+                    </ul>
+                </div>
+
+                <!-- Data Block 3: Media Center (YouTube) -->
+                <div
+                    class="data-panel p-4 border border-vortex-blue/30 bg-vortex-blue/5 backdrop-blur-sm relative group mt-6">
+                    <h2
+                        class="text-xs uppercase opacity-70 mb-4 tracking-widest border-b border-vortex-blue/20 pb-2 flex justify-between">
+                        <span>Enlace Satelital (Media)</span>
+                        <span id="yt-status" class="text-[0.5rem] tracking-widest text-orange-400">OFFLINE</span>
+                    </h2>
+
+                    <div class="flex flex-col gap-3">
+                        <div class="flex gap-2">
+                            <input type="text" id="yt-search-input" placeholder="Buscar canción en YouTube..."
+                                class="flex-1 w-full bg-vortex-dark border border-vortex-blue/30 text-vortex-blue text-[0.65rem] p-2 focus:outline-none focus:border-vortex-blue focus:shadow-[0_0_10px_rgba(0,210,255,0.5)] placeholder-vortex-blue/30 transition-all font-mono">
+                            <button id="yt-btn-search"
+                                class="px-3 bg-vortex-blue/20 hover:bg-vortex-blue/40 border border-vortex-blue/50 text-vortex-blue text-[0.65rem] transition-all">BUSCAR</button>
+                        </div>
+                        <select id="yt-select"
+                            class="hidden w-full bg-vortex-dark border border-vortex-blue/30 text-vortex-blue text-[0.65rem] p-2 focus:outline-none focus:border-vortex-blue focus:shadow-[0_0_10px_rgba(0,210,255,0.5)] transition-all font-mono">
+                            <option value="">Resultados de la búsqueda satelital...</option>
+                        </select>
+                        <input type="text" id="yt-input" placeholder="Pegar URL de YouTube directa (Opcional)"
+                            class="w-full bg-vortex-dark border border-vortex-blue/30 text-vortex-blue text-[0.65rem] p-2 focus:outline-none focus:border-vortex-blue focus:shadow-[0_0_10px_rgba(0,210,255,0.5)] placeholder-vortex-blue/30 transition-all font-mono">
+
+                        <div class="flex gap-2">
+                            <button id="yt-btn-play"
+                                class="flex-1 bg-vortex-blue/10 hover:bg-vortex-blue/30 border border-vortex-blue/30 text-vortex-blue text-[0.65rem] py-1 tracking-widest transition-all">▶
+                                PLAY</button>
+                            <button id="yt-btn-pause"
+                                class="flex-1 bg-vortex-blue/10 hover:bg-vortex-blue/30 border border-vortex-blue/30 text-vortex-blue text-[0.65rem] py-1 tracking-widest transition-all">⏸
+                                PAUSE</button>
+                        </div>
+                        <div class="flex items-center gap-2 mt-1">
+                            <span class="text-[0.55rem] uppercase tracking-widest opacity-50">VOL</span>
+                            <input type="range" id="yt-volumen" min="0" max="100" value="30"
+                                class="flex-1 accent-vortex-blue opacity-50 hover:opacity-100 transition-opacity cursor-pointer">
+                        </div>
+                    </div>
+                </div>
+                <!-- Contenedor invisible para el IFrame del reproductor -->
+                <div id="yt-player-container" class="hidden absolute pointer-events-none w-0 h-0"></div>
+            </section>
+
+            <!-- Panel Central: HUD Visual y Terminal -->
+            <section class="col-span-1 md:col-span-6 flex flex-col gap-6">
+                <!-- Visual HUD y Gráficas -->
+                <div
+                    class="h-64 border border-vortex-blue/30 bg-vortex-dark relative flex items-center justify-center overflow-hidden px-6">
+                    <!-- Decoración HUD -->
+                    <div class="absolute top-2 left-2 text-[0.55rem] tracking-widest opacity-50">TARGET: LOCALHOST</div>
+                    <div class="absolute top-2 right-2 text-[0.55rem] tracking-widest opacity-50">LAT: 19.4326 | LNG:
+                        -99.1332</div>
+
+                    <!-- Núcleo Central de Riesgo / AI Core Hologram -->
+                    <div class="relative z-10 flex justify-center w-full">
+                        <div class="ai-core-container scale-75 md:scale-100">
+                            <div class="ai-core-nucleus opacity-50"></div>
+                            <div class="ai-core-ring ai-core-ring-1"></div>
+                            <div class="ai-core-ring ai-core-ring-2"></div>
+                            <div class="ai-core-ring ai-core-ring-3"></div>
+                            <div class="ai-core-data-stream"></div>
+                        </div>
+
+                        <div id="risk-display"
+                            class="absolute z-20 flex flex-col items-center justify-center top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_0_10px_rgba(0,0,0,0.8)]">
+                            <span class="text-[0.65rem] uppercase tracking-[0.3em] font-bold opacity-90">Nivel de
+                                Riesgo</span>
+                            <span id="val-risk" class="text-4xl font-bold tracking-widest text-shadow-glow">---</span>
+                        </div>
+                    </div>
+
+                    <!-- Escáner horizontal global -->
+                    <div
+                        class="absolute w-full h-[1px] bg-vortex-blue/80 scan-line top-0 left-0 shadow-[0_0_10px_#00d2ff]">
+                    </div>
+                </div>
+
+                <!-- Informe Ejecutivo / Interpretación para Externos -->
+                <div class="data-panel border border-vortex-blue/30 bg-vortex-blue/5 backdrop-blur-sm relative flex flex-col p-4 glow group"
+                    id="panel-executive">
+                    <h2
+                        class="text-sm font-bold text-vortex-blue mb-2 tracking-widest border-b border-vortex-blue/20 pb-2 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-vortex-blue animate-pulse-fast"></span>
+                        INFORME DE SITUACIÓN (INTERPRETACIÓN)
+                    </h2>
+                    <button
+                        class="vortex-btn-play absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-vortex-blue/20 hover:bg-vortex-blue/50 text-vortex-blue px-2 py-1 text-[0.6rem] rounded cursor-pointer z-20">▶
+                        PLAY AUDIO</button>
+                    <p id="text-executive" class="text-[0.75rem] leading-relaxed font-sans text-vortex-blue/90 italic">
+                        El sistema generará una transcripción táctica aquí al concluir la lectura...
+                    </p>
+                </div>
+
+                <!-- Terminal en tiempo real -->
+                <div
+                    class="h-[400px] border border-vortex-blue/30 bg-vortex-blue/5 backdrop-blur-sm relative flex flex-col p-4 overflow-hidden">
+                    <h2
+                        class="text-xs uppercase opacity-70 mb-4 tracking-widest border-b border-vortex-blue/20 pb-2 flex justify-between shrink-0">
+                        <span>Monitor de Actividad (Log en tiempo real)</span>
+                        <span class="animate-pulse">_</span>
+                    </h2>
+                    <div id="terminal"
+                        class="flex-1 overflow-y-auto font-mono text-[0.8rem] leading-relaxed gap-1 pr-2">
+                        <!-- Llenado por JS -->
+                        <div class="text-gray-500">>> Sistema en espera. Presione [Iniciar Análisis] para cargar
+                            módulos.</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Panel Derecho: Top IPs y Endpoints -->
+            <section class="col-span-1 md:col-span-3 flex flex-col gap-6">
+                <!-- Data Block 3: Tactical Insights -->
+                <div
+                    class="data-panel p-4 border border-vortex-blue/30 bg-vortex-blue/5 backdrop-blur-sm relative overflow-hidden group">
+                    <h2
+                        class="text-xs uppercase text-orange-400 mb-2 tracking-widest border-b border-orange-400/20 pb-2">
+                        Insights Estratégicos</h2>
+                    <div
+                        class="absolute top-2 right-2 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity z-20">
+                        <button
+                            class="vortex-btn-play bg-vortex-blue/20 hover:bg-vortex-blue/50 text-vortex-blue px-2 py-1 text-[0.6rem] rounded cursor-pointer">▶
+                            AUDIO</button>
+                        <button
+                            class="vortex-btn-detail bg-orange-400/20 hover:bg-orange-400/50 text-orange-400 px-2 py-1 text-[0.6rem] rounded cursor-pointer border border-orange-400/30"
+                            data-panel="insights">EXE_DETAIL</button>
+                    </div>
+                    <div class="text-[0.65rem] opacity-90 leading-relaxed font-mono mt-2" id="box-insights">
+                        <!-- Llenado por VORTEX -->
+                        <div class="italic opacity-50 text-vortex-blue">Esperando análisis heurístico profundo...</div>
+                    </div>
+                </div>
+
+                <!-- Agentes Hostiles (Top IPs) -->
+                <div
+                    class="data-panel p-4 border border-vortex-blue/30 bg-vortex-blue/5 backdrop-blur-sm relative flex flex-col group">
+                    <h2 class="text-xs uppercase opacity-70 mb-4 tracking-widest border-b border-vortex-blue/20 pb-2">
+                        Agentes Hostiles (Top IP)</h2>
+                    <div
+                        class="absolute top-2 right-2 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity z-20">
+                        <button
+                            class="vortex-btn-play bg-vortex-blue/20 hover:bg-vortex-blue/50 text-vortex-blue px-2 py-1 text-[0.6rem] rounded cursor-pointer">▶
+                            AUDIO</button>
+                        <button
+                            class="vortex-btn-detail bg-orange-400/20 hover:bg-orange-400/50 text-orange-400 px-2 py-1 text-[0.6rem] rounded cursor-pointer border border-orange-400/30"
+                            data-panel="ips">EXE_DETAIL</button>
+                    </div>
+                    <ul id="list-ips"
+                        class="flex flex-col gap-4 text-sm mt-2 overflow-y-auto max-h-48 pr-2 hidden-scrollbar">
+                        <!-- Llenado por JS -->
+                        <li class="opacity-50 text-xs italic">A la espera de telemetría...</li>
+                    </ul>
+                </div>
+
+                <!-- Entornos y User-Agents -->
+                <div
+                    class="data-panel p-4 border border-vortex-blue/30 bg-vortex-blue/5 backdrop-blur-sm relative flex flex-col group">
+                    <h2 class="text-xs uppercase opacity-70 mb-4 tracking-widest border-b border-vortex-blue/20 pb-2">
+                        Entornos de Ataque (OS/Nav)</h2>
+                    <div
+                        class="absolute top-2 right-2 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity z-20">
+                        <button
+                            class="vortex-btn-play bg-vortex-blue/20 hover:bg-vortex-blue/50 text-vortex-blue px-2 py-1 text-[0.6rem] rounded cursor-pointer">▶
+                            AUDIO</button>
+                        <button
+                            class="vortex-btn-detail bg-orange-400/20 hover:bg-orange-400/50 text-orange-400 px-2 py-1 text-[0.6rem] rounded cursor-pointer border border-orange-400/30"
+                            data-panel="entornos">EXE_DETAIL</button>
+                    </div>
+                    <div class="flex gap-4">
+                        <ul id="list-os"
+                            class="flex-1 flex flex-col gap-2 text-[0.7rem] overflow-y-auto max-h-48 border-r border-vortex-blue/20 pr-2 hidden-scrollbar">
+                            <li class="opacity-50 text-xs italic">Sistemas...</li>
+                        </ul>
+                        <ul id="list-browsers"
+                            class="flex-1 flex flex-col gap-2 text-[0.7rem] overflow-y-auto max-h-48 pr-2 hidden-scrollbar">
+                            <li class="opacity-50 text-xs italic">Navegadores...</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Objetivos (Top URIs) -->
+                <div
+                    class="data-panel p-4 border border-vortex-blue/30 bg-vortex-blue/5 backdrop-blur-sm relative flex flex-col group">
+                    <h2 class="text-xs uppercase opacity-70 mb-4 tracking-widest border-b border-vortex-blue/20 pb-2">
+                        Objetivos (Top URI)</h2>
+                    <div
+                        class="absolute top-2 right-2 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity z-20">
+                        <button
+                            class="vortex-btn-play bg-vortex-blue/20 hover:bg-vortex-blue/50 text-vortex-blue px-2 py-1 text-[0.6rem] rounded cursor-pointer">▶
+                            AUDIO</button>
+                        <button
+                            class="vortex-btn-detail bg-orange-400/20 hover:bg-orange-400/50 text-orange-400 px-2 py-1 text-[0.6rem] rounded cursor-pointer border border-orange-400/30"
+                            data-panel="uris">EXE_DETAIL</button>
+                    </div>
+                    <ul id="list-uris"
+                        class="flex flex-col gap-4 text-[0.75rem] mt-2 overflow-y-auto max-h-48 pr-2 hidden-scrollbar">
+                        <!-- Llenado por JS -->
+                        <li class="opacity-50 text-xs italic">A la espera de telemetría...</li>
+                    </ul>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Modal Detalle Táctico -->
+        <div id="tactical-modal"
+            class="fixed inset-0 z-[120] bg-vortex-dark/95 backdrop-blur-xl flex items-center justify-center p-4 opacity-0 pointer-events-none transition-all duration-500">
+            <div
+                class="w-full max-w-5xl bg-vortex-dark border border-vortex-blue/40 relative flex flex-col max-h-[90vh]">
+                <!-- Modal Decor -->
+                <div class="absolute -top-1 -left-1 w-6 h-6 border-t-2 border-l-2 border-vortex-blue"></div>
+                <div class="absolute -bottom-1 -right-1 w-6 h-6 border-b-2 border-r-2 border-vortex-blue"></div>
+
+                <header class="p-6 border-b border-vortex-blue/20 flex justify-between items-center">
+                    <div>
+                        <h3 id="modal-title"
+                            class="text-xl font-bold tracking-[0.3em] text-vortex-blue text-shadow-glow">
+                            DETALLE_TÁCTICO_HUD</h3>
+                        <p id="modal-subtitle" class="text-[0.6rem] uppercase tracking-widest opacity-60">System Data
+                            Stream // High Definition View</p>
+                    </div>
+                    <div class="flex gap-4">
+                        <div id="modal-tabs" class="flex bg-vortex-blue/10 border border-vortex-blue/30 p-1">
+                            <button data-view="list"
+                                class="modal-tab-btn active px-4 py-1 text-[0.65rem] tracking-widest transition-all">LISTA</button>
+                            <button data-view="chart"
+                                class="modal-tab-btn px-4 py-1 text-[0.65rem] tracking-widest transition-all">GRÁFICO</button>
+                        </div>
+                        <button id="modal-close"
+                            class="bg-vortex-alert/20 hover:bg-vortex-alert/50 text-vortex-alert px-4 py-1 text-[0.65rem] border border-vortex-alert/40 transition-all uppercase tracking-widest font-bold">CERRAR_X</button>
+                    </div>
+                </header>
+
+                <main id="modal-content" class="flex-1 overflow-y-auto p-8 custom-scrollbar relative min-h-[400px]">
+                    <!-- Contenido dinámico -->
+                    <div id="modal-view-list" class="w-full"></div>
+                    <div id="modal-view-chart" class="w-full h-[500px] hidden">
+                        <canvas id="modalChart"></canvas>
+                    </div>
+                </main>
+
+                <footer class="p-4 border-t border-vortex-blue/10 bg-vortex-blue/5 text-right">
+                    <span class="text-[0.5rem] opacity-40 uppercase tracking-[0.5em]">V.O.R.T.E.X. Encryption Layer 7 //
+                        Active</span>
+                </footer>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer
+            class="mt-4 pt-2 flex justify-between text-[0.65rem] opacity-40 uppercase tracking-widest border-t border-vortex-blue/20">
+            <span>Kevscl Networks © 2026 // Auth: Kevscl</span>
+            <span>Acceso Nivel 7 Requerido</span>
+        </footer>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+
+</html>
